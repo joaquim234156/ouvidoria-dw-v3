@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Redefinir senha — Ouvidoria Digital | Dom Walfrido</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <div class="auth-page">
+
+    <!-- ══ PAINEL ESQUERDO ══════════════════════════════════ -->
+    <div class="auth-panel-left">
+      <div class="panel-decoration">
+        <div class="deco-circle c1"></div>
+        <div class="deco-circle c2"></div>
+        <div class="deco-circle c3"></div>
+      </div>
+
+      <div class="panel-logo">
+        <a href="manifestacao.html">
+          <img src="assets/img/logo2 (2).jpeg" alt="Logo EEEP Dom Walfrido">
+          <div class="panel-brand-name">
+            Ouvidoria Digital
+            <span>EEEP Dom Walfrido</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="auth-panel-tagline">
+        <h2>Quase lá.</h2>
+        <p>Crie uma nova senha forte para proteger sua conta.</p>
+        <div class="panel-badges">
+          <div class="panel-badge"><i class="bi bi-shield-check"></i> Mínimo de 8 caracteres</div>
+          <div class="panel-badge"><i class="bi bi-eye-slash-fill"></i> Só você vê sua senha</div>
+        </div>
+      </div>
+
+      <div></div>
+    </div>
+
+    <!-- ══ PAINEL DIREITO (FORMULÁRIO) ══════════════════════ -->
+    <div class="auth-panel-right">
+      <div class="auth-form-wrap">
+
+        <div id="tokenInvalidoBox" class="alert-box" style="display:none">
+          <i class="bi bi-x-circle-fill"></i>
+          <p>Este link é inválido. Verifique se copiou o endereço completo do e-mail ou solicite um novo link.</p>
+        </div>
+
+        <div id="formWrap">
+          <h1 class="animate-fade-up" data-delay="1">Criar nova senha</h1>
+          <p class="auth-subtitle animate-fade-up" data-delay="2">
+            Escolha uma senha forte, que você ainda não usou em outro lugar.
+          </p>
+
+          <form id="formRedefinirSenha" novalidate>
+
+            <div class="field-group animate-fade-up" data-delay="2" id="fgSenha">
+              <label for="inputSenha">Nova senha</label>
+              <div class="input-wrap">
+                <i class="bi bi-lock input-icon"></i>
+                <input type="password" id="inputSenha" name="senha" placeholder="••••••••" autocomplete="new-password">
+                <i class="bi bi-eye toggle-pass" id="toggleSenha1"></i>
+              </div>
+              <span class="field-error" id="errSenha">A senha deve ter no mínimo 8 caracteres.</span>
+            </div>
+
+            <div class="password-strength">
+              <div class="sb" id="sb1"></div><div class="sb" id="sb2"></div>
+              <div class="sb" id="sb3"></div><div class="sb" id="sb4"></div>
+            </div>
+            <div class="strength-label" id="sbLabel">Digite sua senha</div>
+
+            <div class="field-group animate-fade-up" data-delay="3" id="fgConfirma">
+              <label for="inputConfirma">Confirmar nova senha</label>
+              <div class="input-wrap">
+                <i class="bi bi-lock input-icon"></i>
+                <input type="password" id="inputConfirma" name="confirma" placeholder="••••••••" autocomplete="new-password">
+                <i class="bi bi-eye toggle-pass" id="toggleSenha2"></i>
+              </div>
+              <span class="field-error" id="errConfirma">As senhas não coincidem.</span>
+            </div>
+
+            <button type="submit" class="btn-dw btn-dw-primary w-full animate-fade-up" data-delay="4" id="btnRedefinir">
+              <span class="btn-text"><i class="bi bi-check-circle me-2"></i> Redefinir senha</span>
+              <span class="btn-spinner"></span>
+            </button>
+
+          </form>
+        </div>
+
+        <div class="auth-link-row animate-fade-up" data-delay="5">
+          <a href="login.html"><i class="bi bi-arrow-left me-1"></i>Voltar para o login</a>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <div class="dw-toast-container" id="toastContainer"></div>
+
+  <style>
+    .alert-box {
+      display: flex; gap: 12px; align-items: flex-start;
+      background: #fdeceb; border: 1px solid #e53e3e;
+      border-radius: var(--radius); padding: 16px; margin-bottom: 20px;
+    }
+    .alert-box i { color: #e53e3e; font-size: 1.3rem; margin-top: 2px; }
+    .alert-box p { color: var(--text); font-size: .88rem; line-height: 1.5; }
+    .password-strength { display: flex; gap: 6px; margin: -10px 0 4px; }
+    .password-strength .sb { height: 5px; flex: 1; border-radius: 4px; background: var(--border); transition: var(--transition); }
+    .password-strength .sb.filled-weak   { background: #e53e3e; }
+    .password-strength .sb.filled-medium { background: var(--orange); }
+    .password-strength .sb.filled-strong { background: var(--green); }
+    .strength-label { font-size: .78rem; color: var(--text-muted); margin-bottom: 18px; }
+  </style>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="assets/js/script.js"></script>
+  <script src="assets/js/redefinir-senha.js"></script>
+  <script src="assets/js/chatbot.js"></script>
+</body>
+</html>

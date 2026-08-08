@@ -1,0 +1,586 @@
+================================================================================
+  OUVIDORIA DIGITAL — EEEP Dom Walfrido Teixeira Vieira
+  RELATÓRIO COMPLETO DE FUNCIONALIDADES
+  Data de referência: maio de 2026
+================================================================================
+
+SUMÁRIO
+-------
+  1. Visão Geral do Projeto
+  2. Estrutura de Arquivos
+  3. Banco de Dados
+  4. Páginas e Funcionalidades (Frontend)
+     4.1 Homepage / Registrar Manifestação (manifestacao.html)
+     4.2 Login (login.html)
+     4.3 Cadastro (cadastro.html)
+     4.4 Minhas Manifestações (minhas-manifestacoes.html)
+     4.5 Consulta Pública de Protocolo (consulta.html)
+  5. API REST (api/auth.php)
+  6. Sistema de Notificações (Toasts)
+  7. Segurança e LGPD
+  8. Funcionalidades NÃO implementadas (pendentes)
+  9. Histórico de Correções de Bugs
+
+
+================================================================================
+1. VISÃO GERAL DO PROJETO
+================================================================================
+
+Nome:       Ouvidoria Digital — EEEP Dom Walfrido Teixeira Vieira
+Tecnologias: PHP 8+ | jQuery 3.7 | Bootstrap 5.3 | MySQL 8+ / MariaDB 10.4+
+Versão atual: 2.1 (conforme histórico de commits)
+
+O sistema permite que alunos, professores, servidores, responsáveis e membros
+da comunidade escolar registrem manifestações (reclamações, sugestões, elogios,
+denúncias) de forma anônima ou identificada, acompanhem o status via protocolo
+e visualizem o histórico completo quando logados.
+
+
+================================================================================
+2. ESTRUTURA DE ARQUIVOS
+================================================================================
+
+ouvidoria-dw/
+  api/
+    auth.php                → API REST única (todos os endpoints)
+  assets/
+    css/
+      style.css             → Estilos globais (login, cadastro, variáveis CSS, toasts)
+      manifestacao.css      → Estilos da homepage e formulários
+      minhas-manifestacoes.css → Estilos do histórico do usuário
+      consulta.css          → Estilos da consulta pública
+    js/
+      script.js             → Lógica de login e cadastro multi-step
+      manifestacao.js       → Homepage: navbar, formulários, envio, notificações
+      minhas-manifestacoes.js → Histórico, filtros, logout com toast
+      consulta.js           → Busca por protocolo
+      utils.js              → Utilitários globais (toast, sessão, formatDate, esc)
+    img/
+      logo2 (2).jpeg        → Logo circular da escola
+      marca_horizontal (2).png → Marca horizontal (rodapé/hero)
+      images.jpg            → Imagem auxiliar
+  partials/
+    nav.php                 → Navbar PHP unificada (include nas páginas PHP)
+  manifestacao.html         → Homepage principal
+  login.html                → Tela de autenticação
+  cadastro.html             → Cadastro multi-step (3 etapas)
+  minhas-manifestacoes.html → Painel do usuário logado
+  consulta.html             → Consulta pública de protocolo
+  banco.sql                 → Schema completo do banco de dados
+  config.example.php        → Template de configuração (copiar para config.php)
+  .gitignore                → config.php, uploads/, logs/ nunca versionados
+  README.md                 → Instruções de instalação e configuração
+
+Tamanho total do código-fonte: ~4.185 linhas (excluindo imagens e .git)
+
+
+================================================================================
+3. BANCO DE DADOS
+================================================================================
+
+Banco: ouvidoria_dw (MySQL/MariaDB, charset utf8mb4)
+
+--- TABELA: usuarios ---
+Campos:
+  id             INT UNSIGNED AUTO_INCREMENT (PK)
+  nome           VARCHAR(150) NOT NULL
+  email          VARCHAR(180) NOT NULL UNIQUE
+  cpf            VARCHAR(14) nullable — validado com dígitos verificadores no PHP
+  tipo           ENUM: aluno | professor | servidor | responsavel | comunidade | gestor
+  senha_hash     VARCHAR(255) — bcrypt custo 12
+  ativo          TINYINT(1) DEFAULT 1
+  criado_em      DATETIME
+  atualizado_em  DATETIME (ON UPDATE CURRENT_TIMESTAMP)
+Índices: email, tipo, ativo
+
+--- TABELA: manifestacoes ---
+Campos:
+  id             INT UNSIGNED AUTO_INCREMENT (PK)
+  user_id        INT UNSIGNED nullable (NULL = anônimo) — FK → usuarios
+  anonimo        TINYINT(1)
+  protocolo      VARCHAR(20) UNIQUE — formato #DW-AAAA-XXXX
+  categoria      ENUM: infraestrutura | ensino | convivencia | elogio | sugestao | denuncia | outros
+  urgencia       ENUM: normal | alta | urgente
+  sigilo         ENUM: nao | sim
+  assunto        VARCHAR(255)
+  descricao      TEXT
+  anexo_path     VARCHAR(500) nullable — caminho relativo ao arquivo enviado
+  status         ENUM: pendente | em_analise | resolvido | arquivado
+  gestor_id      INT UNSIGNED nullable — FK → usuarios (quem respondeu)
+  resposta       TEXT nullable
+  criado_em      DATETIME
+  atualizado_em  DATETIME (ON UPDATE CURRENT_TIMESTAMP)
+  resolvido_em   DATETIME nullable
+Índices: protocolo, user_id, status, (user_id, status) composto,
+         criado_em, (categoria, status) composto
+
+--- TABELA: auditoria ---
+Campos:
+  id             BIGINT UNSIGNED AUTO_INCREMENT (PK)
+  user_id        INT UNSIGNED nullable
+  acao           VARCHAR(60) — ex: 'login', 'manifestacao', 'resposta'
+  entidade       VARCHAR(60) nullable
+  entidade_id    INT UNSIGNED nullable
+  ip             VARCHAR(45)
+  user_agent     VARCHAR(300)
+  detalhes       JSON nullable
+  criado_em      DATETIME
+Índices: user_id, acao, criado_em
+Obs.: tabela criada no schema, mas ainda NÃO populada pela API (sem chamadas
+      de INSERT em auditoria no auth.php atual).
+
+--- VIEW: v_stats_publicas ---
+Expõe: total, resolvidas, pendentes, media_horas_resolucao
+Usada pelo endpoint stats_publicas sem expor dados sensíveis.
+
+
+================================================================================
+4. PÁGINAS E FUNCIONALIDADES (FRONTEND)
+================================================================================
+
+------------------------------------------------------------------------
+4.1 HOMEPAGE / REGISTRAR MANIFESTAÇÃO — manifestacao.html
+------------------------------------------------------------------------
+Script: assets/js/manifestacao.js
+CSS: assets/css/manifestacao.css + style.css
+
+Seções da página:
+  [a] NAVBAR
+      - Logo + nome da escola
+      - Links: Consulta, Minhas Manifestações, Como Funciona, Registrar, LGPD
+      - Botão "Área do Gestor" → redireciona para login.html
+      - Quando logado: substitui o botão pelo primeiro nome do usuário
+        e injeta botão "Sair" ao lado
+      - Hambúrguer responsivo para mobile
+      - Efeito de scroll (adiciona sombra na navbar ao rolar)
+      - Toast de boas-vindas ao entrar logado: "Bem-vindo(a) de volta, [Nome]! 👋"
+      - Toast de logout: "Você saiu da sua conta."
+
+  [b] HERO
+      - Título e subtítulo
+      - Dois cards de ação: "Manifestação Anônima" e "Entrar com Login"
+      - Contador dinâmico de manifestações totais (carregado da API)
+      - Percentual de resolvidas (carregado da API)
+      - Tempo médio de resposta: exibido como estático "48h" no HTML
+
+  [c] COMO FUNCIONA
+      - 4 cards explicativos com as etapas do processo:
+        01 Escolher categoria
+        02 Descrever o ocorrido
+        03 Receber o protocolo
+        04 Acompanhar a resposta
+
+  [d] FORMULÁRIO DE MANIFESTAÇÃO
+      Duas abas (tabs):
+
+      ABA ANÔNIMO:
+        - Seleção de categoria (6 opções em grid): Infraestrutura, Ensino,
+          Convivência, Elogio, Sugestão, Denúncia
+        - Seleção de urgência: Normal | Alta | Urgente
+        - Seleção de sigilo: Não sigiloso | Sigiloso
+        - Campo de assunto (texto, obrigatório)
+        - Campo de descrição (textarea, mínimo 20 caracteres)
+        - Upload de anexo opcional (JPG, PNG, PDF, máx. 5 MB)
+        - Validação em tempo real com mensagens de erro por campo
+        - Botão Limpar (reseta todos os campos e erros)
+        - Botão Enviar → chamada AJAX → exibe tela de sucesso com protocolo
+        - Tela de sucesso: exibe número do protocolo, botão copiar,
+          botão "Nova Manifestação" (reseta o formulário)
+
+      ABA COM LOGIN:
+        - Se não logado: exibe botões para ir a login.html ou cadastro.html
+        - Se logado: renderiza dinamicamente o mesmo formulário com os
+          mesmos campos + mostra nome do usuário no cabeçalho do card
+        - Mesmas validações e campos que o formulário anônimo
+        - Botão Limpar (funcional)
+        - Após envio: exibe tela de sucesso com protocolo + link para
+          "Ver Minhas Manifestações"
+        - Box de estatísticas do usuário logado: Total | Pendentes | Resolvidas
+          (carregado da API, aparece com fadeIn)
+
+  [e] SEÇÃO LGPD
+      - Painel "Em conformidade com a LGPD (Lei 13.709/2018)"
+      - 4 itens de privacidade:
+        · Criptografia de ponta a ponta
+        · Manifestação completamente anônima (opção anônima)
+        · Acesso restrito ao ouvidor autorizado
+        · Senhas com hash bcrypt (não armazenadas em texto claro)
+
+  [f] FOOTER
+      - Logo + nome do sistema
+      - Links rápidos: Registrar, Como Funciona, LGPD, Área do Gestor
+      - Contato: endereço (Sobral – CE), e-mail, telefone
+      - Créditos: © 2026 EEEP Dom Walfrido — LGPD Lei 13.709/2018
+
+------------------------------------------------------------------------
+4.2 LOGIN — login.html
+------------------------------------------------------------------------
+Script: assets/js/script.js
+CSS: assets/css/style.css
+
+Funcionalidades:
+  - Layout em dois painéis: esquerdo (identidade visual) + direito (formulário)
+  - Campo e-mail com validação de formato
+  - Campo senha com botão mostrar/ocultar
+  - Validação inline por campo (highlight vermelho + mensagem)
+  - Botão com estado de loading durante requisição
+  - Comportamento por resposta da API:
+    · Sucesso → salva sessão no sessionStorage → toast "Login realizado!"
+                → redireciona para manifestacao.html após 1,2s
+    · E-mail não cadastrado → toast warning → redireciona para cadastro.html
+                              com e-mail pré-preenchido via query string
+    · Senha incorreta → toast error + destaque no campo
+    · Erro de conexão → toast error
+  - Badges informativos no painel esquerdo:
+    "Dados protegidos pela LGPD", "Manifestação anônima disponível",
+    "Resposta em até 48 horas"
+
+------------------------------------------------------------------------
+4.3 CADASTRO — cadastro.html
+------------------------------------------------------------------------
+Script: assets/js/script.js
+CSS: assets/css/style.css
+
+Funcionalidades:
+  - Formulário multi-step com 3 etapas e barra de progresso visual
+    (indicadores numéricos + linhas de conexão)
+
+  Etapa 1 — Dados pessoais:
+    - Campo nome completo (mínimo nome + sobrenome)
+    - Campo e-mail (validação de formato)
+    - Campo CPF opcional (máscara automática XXX.XXX.XXX-XX + validação
+      dos dígitos verificadores no backend)
+    - Seleção de tipo de usuário: Aluno | Professor | Servidor |
+      Responsável | Comunidade
+
+  Etapa 2 — Senha:
+    - Campo senha com botão mostrar/ocultar
+    - Medidor de força da senha em tempo real com 4 níveis:
+      Muito fraca | Fraca | Média | Forte 💪
+      (avalia: comprimento ≥8, comprimento ≥12, maiúsculas+minúsculas,
+      números, caracteres especiais)
+    - Campo confirmar senha com validação de correspondência
+
+  Etapa 3 — Revisão e confirmação:
+    - Resumo de todos os dados preenchidos (nome, e-mail, CPF, tipo, senha ocultada)
+    - Checkbox de aceite dos termos obrigatório
+    - Botão Confirmar e Criar Conta
+    - Comportamento por resposta da API:
+      · Sucesso → salva sessão → toast "Conta criada com sucesso! 🎉"
+                → redireciona para manifestacao.html após 1,5s
+      · E-mail duplicado → volta para etapa 1 com erro no campo e-mail
+      · Outros erros → toast error
+    - Botões de voltar entre etapas
+
+  - E-mail pré-preenchido quando vindo do login (query string ?email=)
+
+------------------------------------------------------------------------
+4.4 MINHAS MANIFESTAÇÕES — minhas-manifestacoes.html
+------------------------------------------------------------------------
+Script: assets/js/minhas-manifestacoes.js
+CSS: assets/css/minhas-manifestacoes.css + style.css
+
+Funcionalidades:
+  - Proteção de rota: redireciona para login.html se não logado
+  - Navbar com nome do usuário logado e botão Sair injetado via JS
+  - Toast de logout ao clicar em Sair
+  - Saudação personalizada: "Olá, [Nome]! Aqui estão todas as suas
+    manifestações."
+  - Box de estatísticas:
+    · Total de manifestações
+    · Pendentes (pendente + em_analise)
+    · Resolvidas
+  - Filtros por status (botões):
+    · Todos | Pendentes | Em análise | Resolvidos
+  - Lista de cards expansíveis (accordion):
+    Cada card exibe:
+    · Protocolo + assunto (cabeçalho clicável)
+    · Badge de categoria com ícone
+    · Badge de status colorido (Pendente / Em Análise / Resolvido / Arquivado)
+    · Data de registro
+    · Urgência com cor indicativa (Normal / Alta / Urgente)
+    · Sigilo (Público ou 🔒 Sigiloso)
+    · Data de resolução (quando aplicável)
+    · Descrição completa
+    · Resposta da ouvidoria (quando disponível) ou mensagem
+      "Aguardando resposta da equipe"
+    · Botão "Compartilhar protocolo" → copia link direto para consulta.html
+  - Estado vazio personalizado por filtro com ícone e mensagem contextual
+  - Estado de erro de conexão com botão "Tentar novamente"
+  - Hambúrguer responsivo para mobile
+
+------------------------------------------------------------------------
+4.5 CONSULTA PÚBLICA DE PROTOCOLO — consulta.html
+------------------------------------------------------------------------
+Script: assets/js/consulta.js
+CSS: assets/css/consulta.css + style.css
+
+Funcionalidades:
+  - Acesso público, sem necessidade de login
+  - Navbar atualizada com nome do usuário se logado (via sessionStorage)
+  - Campo de protocolo com máscara automática:
+    · Converte para maiúsculas
+    · Aceita apenas letras, números, hífens e #
+    · Adiciona # automaticamente se não digitado
+  - Busca por tecla Enter ou botão Buscar
+  - Loader animado durante a requisição
+  - Preenchimento automático do protocolo via query string (?p=...)
+    — usado pelo link "Compartilhar protocolo" da página de minhas manifestações
+  - Exibição do resultado:
+    · Número do protocolo
+    · Data de registro
+    · Badge de status com ícone e cor
+    · Categoria
+    · Urgência
+    · Assunto
+    · Data de resolução (quando aplicável)
+    · Resposta da ouvidoria (quando disponível) ou mensagem de aguardo
+  - Manifestações sigilosas: descrição substituída por "[Manifestação
+    sigilosa — conteúdo restrito]" (tratamento no backend)
+  - Toast de erro quando protocolo não encontrado ou erro de conexão
+  - Hambúrguer responsivo para mobile
+
+
+================================================================================
+5. API REST — api/auth.php
+================================================================================
+
+Endpoint único: POST api/auth.php
+Todas as respostas em JSON (Content-Type: application/json; charset=utf-8)
+CORS habilitado com Access-Control-Allow-Origin: *
+
+--- AÇÃO: login ---
+Entrada:  action, email, senha
+Processo: Valida formato de e-mail → busca usuário → verifica bcrypt
+Saída sucesso:    { sucesso: true, usuario: { id, nome, email, tipo } }
+Saída não encontrado: { sucesso: false, nao_encontrado: true, mensagem }
+Saída senha errada:   { sucesso: false, mensagem }
+
+--- AÇÃO: cadastrar ---
+Entrada:  action, nome, email, cpf (opcional), tipo, senha
+Processo: Valida nome (mín. 3 chars) → valida e-mail → valida senha (mín. 8)
+          → valida CPF com dígitos verificadores (se informado)
+          → verifica e-mail duplicado → hash bcrypt custo 12 → INSERT
+Saída sucesso:         { sucesso: true, usuario: { id, nome, email, tipo } }
+Saída e-mail duplicado: { sucesso: false, email_duplicado: true, mensagem }
+
+--- AÇÃO: stats ---
+Entrada:  action, user_id
+Processo: Conta total, pendentes (pendente + em_analise) e resolvidas
+          do usuário informado
+Saída:    { sucesso: true, total, pendentes, resolvidas }
+
+--- AÇÃO: stats_publicas ---
+Entrada:  action
+Processo: Consulta via VIEW v_stats_publicas (sem filtro por usuário)
+Saída:    { sucesso: true, total, resolvidas, pct }
+
+--- AÇÃO: manifestacao ---
+Entrada:  action, anonimo (0|1), user_id (se não anônimo), categoria,
+          urgencia, sigilo, assunto, descricao, anexo (arquivo, opcional)
+Processo: Valida campos obrigatórios → gera protocolo único com random_int()
+          com até 10 tentativas anti-colisão → processa upload de anexo
+          (valida MIME real via finfo, não apenas extensão; valida tamanho ≤5MB;
+          nome salvo como hex aleatório) → INSERT na tabela manifestacoes
+Formato protocolo: #DW-AAAA-XXXX (ex: #DW-2026-0847)
+Saída sucesso: { sucesso: true, protocolo }
+
+--- AÇÃO: consultar_protocolo ---
+Entrada:  action, protocolo
+Processo: Busca protocolo → se sigilo=sim substitui descrição por texto restrito
+Saída:    { sucesso: true, manifestacao: { protocolo, categoria, urgencia,
+           sigilo, assunto, descricao, status, resposta, criado_em, resolvido_em } }
+
+--- AÇÃO: minhas_manifestacoes ---
+Entrada:  action, user_id
+Processo: Busca todas as manifestações do usuário ordenadas por data desc
+Saída:    { sucesso: true, manifestacoes: [ ... ] }
+
+Funções auxiliares:
+  conectar()       → conexão PDO singleton com ERRMODE_EXCEPTION
+  resposta($data)  → json_encode + exit
+  sanitize($v)     → htmlspecialchars + strip_tags + trim
+  post($key)       → wrapper de $_POST com sanitize
+  validarCPF($cpf) → algoritmo completo com dígitos verificadores
+  gerarProtocolo() → random_int() + retry anti-colisão (até 10 tentativas)
+  processarAnexo() → valida MIME via finfo, renomeia com bin2hex aleatório
+
+
+================================================================================
+6. SISTEMA DE NOTIFICAÇÕES (TOASTS)
+================================================================================
+
+Os toasts são pop-ups no canto inferior direito da tela. Aparecem com
+animação de entrada e somem automaticamente após o tempo definido.
+O usuário pode fechar manualmente clicando no ×.
+
+Três tipos: success (verde) | error (vermelho) | warning (laranja)
+
+Páginas e eventos notificados:
+
+  login.html:
+    ✓ Login realizado com sucesso               [success, 3,5s]
+    ✓ E-mail não encontrado (vai para cadastro) [warning, 2,5s]
+    ✓ Senha incorreta                           [error, 3,5s]
+    ✓ Erro de conexão                           [error, 3,5s]
+
+  cadastro.html:
+    ✓ Conta criada com sucesso                  [success, 3,5s]
+    ✓ E-mail já cadastrado                      [error, 3,5s]
+    ✓ Erro ao criar conta                       [error, 3,5s]
+    ✓ Erro de conexão                           [error, 3,5s]
+
+  manifestacao.html:
+    ✓ Boas-vindas ao entrar logado              [success, 3s]
+    ✓ Logout (sair da conta)                   [warning, 2s]
+    ✓ Protocolo copiado                         [success, 3,5s]
+    ✓ Erro ao enviar manifestação               [error, 3,5s]
+    ✓ Erro de conexão ao enviar                 [error, 3,5s]
+
+  minhas-manifestacoes.html:
+    ✓ Logout (sair da conta)                   [warning, 2s]
+    ✓ Link do protocolo copiado                 [success, 3,5s]
+
+  consulta.html:
+    ✓ Protocolo não encontrado                  [error, 3,5s]
+    ✓ Erro de conexão                           [error, 3,5s]
+    ✓ Protocolo não digitado (campo vazio)      [warning, 3,5s]
+
+Implementação técnica:
+  - script.js:  usa classes dw-toast / toast-error / toast-warning
+                (compatíveis com style.css) e busca container pelos
+                dois IDs possíveis: #toastWrap e #toastContainer
+  - demais JS:  usam classes dw-t / t-error / t-warning (com CSS inline
+                em cada página)
+  - utils.js:   define DWUtils.toast() com fallback de container,
+                disponível globalmente mas não utilizado pelos scripts
+                principais (cada um tem sua cópia local)
+
+
+================================================================================
+7. SEGURANÇA E LGPD
+================================================================================
+
+Implementado:
+  [✓] Senhas com hash bcrypt, custo 12 (password_hash / password_verify)
+  [✓] Validação de CPF com algoritmo de dígitos verificadores
+  [✓] Geração de protocolo com random_int() (criptograficamente seguro)
+  [✓] Retry anti-colisão no protocolo (até 10 tentativas + fallback)
+  [✓] Upload de anexo com validação de MIME real (finfo, não só extensão)
+  [✓] Nome de arquivo salvo como hex aleatório (bin2hex de 16 bytes)
+  [✓] Tamanho máximo de upload: 5 MB
+  [✓] Tipos de arquivo permitidos: JPEG, PNG, GIF, PDF
+  [✓] Prepared statements PDO em todas as queries (sem SQL injection)
+  [✓] Sanitização de inputs com sanitize() (htmlspecialchars + strip_tags)
+  [✓] Conteúdo de manifestações sigilosas mascarado na consulta pública
+  [✓] Credenciais do banco em config.php separado (fora do versionamento)
+  [✓] .gitignore cobrindo config.php, .env, uploads/, logs/
+  [✓] Seção LGPD informativa na homepage (Lei 13.709/2018)
+  [✓] Sessão de usuário em sessionStorage (expira ao fechar o navegador)
+  [✓] Schema com tabela de auditoria pronta (estrutura criada no banco)
+  [✓] View v_stats_publicas para expor dados agregados sem dados sensíveis
+  [✓] Tipo "gestor" no ENUM de usuarios previsto no schema
+
+Não implementado / pendente:
+  [✗] CSRF token (header X-CSRF-Token definido no CORS mas não validado)
+  [✗] Rate limiting (sem proteção contra força bruta ou flood)
+  [✗] Preenchimento da tabela de auditoria pela API
+  [✗] HTTPS obrigatório (depende da configuração do servidor)
+  [✗] Política de expiração de sessão no servidor
+  [✗] Painel de gestão com autenticação separada para o tipo "gestor"
+
+
+================================================================================
+8. FUNCIONALIDADES NÃO IMPLEMENTADAS (PENDENTES)
+================================================================================
+
+As funcionalidades abaixo foram mencionadas no projeto, previstas no schema
+ou esperadas pelo fluxo, mas ainda NÃO estão prontas:
+
+  [1] Painel do Gestor / Admin
+      Não existe nenhuma página ou rota para que o ouvidor/gestor visualize,
+      responda ou mude o status das manifestações. Hoje isso só pode ser
+      feito diretamente no banco de dados.
+      Campos previstos no schema: gestor_id, resposta, status, resolvido_em.
+      Tipo "gestor" previsto no ENUM de usuarios.
+
+  [2] Notificações por e-mail
+      O texto da homepage menciona "recebe notificações de atualização",
+      mas não há envio de e-mail implementado. Não existe PHPMailer, SMTP
+      nem nenhuma chamada de mail() no código.
+
+  [3] Preenchimento da tabela de auditoria
+      A tabela auditoria existe no banco.sql, mas nenhum INSERT é feito
+      pela API. Nenhuma ação (login, cadastro, envio) é registrada nela.
+
+  [4] CSRF protection
+      O header Access-Control-Allow-Headers aceita X-CSRF-Token, e utils.js
+      tem DWUtils.csrfAjax() como alias, mas a validação do token não existe
+      no backend e nenhum script envia o token nas requisições.
+
+  [5] Rate limiting / proteção contra força bruta
+      Não há limite de tentativas de login, envio de manifestações ou qualquer
+      outra ação. Um usuário pode tentar senhas indefinidamente.
+
+  [6] Expiração de sessão
+      A sessão é armazenada no sessionStorage do navegador (expira ao fechar
+      a aba). Não há controle de tempo de sessão no servidor nem renovação
+      automática de token.
+
+  [7] Upload de diretório seguro
+      O diretório uploads/ é criado dentro da raiz do webroot. Em produção,
+      o ideal é que fique fora do webroot ou com regras de servidor bloqueando
+      execução direta dos arquivos.
+
+  [8] Paginação do histórico
+      A página "Minhas Manifestações" carrega todas as manifestações do usuário
+      de uma vez, sem paginação. Em volume alto pode ser lento.
+
+  [9] Estatísticas em tempo real
+      O contador do hero (total e % resolvidas) é carregado uma vez ao abrir
+      a página. Não há atualização automática (polling ou WebSocket).
+
+
+================================================================================
+9. HISTÓRICO DE CORREÇÕES DE BUGS
+================================================================================
+
+v2.0 — Correções estruturais (conforme README e comentários no código)
+  [BUG-01] Navbar única via partials/nav.php — não mais copiada com variações
+  [BUG-02] Classe CSS correta "home-nav" em todas as páginas
+  [BUG-03] Links sem espaços extras
+  [BUG-04] rand() substituído por random_int() + retry anti-colisão de protocolo
+           + catch de PDOException não retornava mais sucesso falso
+  [BUG-05] Navbar atualizada com nome do usuário logado via JS
+  [BUG-06] Links de âncora na navbar contextuais por página
+  [BUG-10] Botão de logout injetado via JS (era #btnSair inexistente no HTML)
+  [BUG-12] Sigilo com fallback para 'nao' quando vazio
+  [BUG-15] Upload de anexo implementado de forma segura (validação MIME real,
+           nome aleatório, verificação de tamanho)
+  [BUG-16] Credenciais do banco extraídas para config.php separado
+  [SR-04]  Validação de CPF com dígitos verificadores
+  [SR-08]  Tabela de auditoria adicionada ao schema
+  [SR-09]  Índice composto (user_id, status) adicionado
+  [SR-10]  Campo atualizado_em com ON UPDATE CURRENT_TIMESTAMP
+  [SR-11]  Estrutura para sessões persistentes prevista
+  [SR-12]  View v_stats_publicas criada para expor dados agregados com segurança
+
+v2.1 — Correções de notificações (sessão atual)
+  [BUG-LIMPAR] Handler #btnLimpar do formulário anônimo removido
+               acidentalmente no commit "add do botão limpar no v2 logado"
+               — reinserido em manifestacao.js. A função resetAnon() voltou
+               a funcionar corretamente após envio de manifestação anônima.
+  [NOTIF-01]   script.js: toast() corrigido para funcionar em login.html e
+               cadastro.html — o seletor buscava #toastWrap mas essas páginas
+               têm #toastContainer; corrigido com seletor combinado +
+               classes CSS alinhadas com style.css (dw-toast/toast-*)
+  [NOTIF-02]   manifestacao.js: adicionado toast de boas-vindas ao entrar
+               logado e toast de confirmação ao fazer logout
+  [NOTIF-03]   minhas-manifestacoes.js: adicionado toast de confirmação
+               ao fazer logout
+
+
+================================================================================
+  Fim do relatório
+  Ouvidoria Digital — EEEP Dom Walfrido Teixeira Vieira
+================================================================================

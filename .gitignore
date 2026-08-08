@@ -1,0 +1,29 @@
+# [BUG-16] Nunca versionar credenciais ou dados sensíveis
+config.php
+.env
+
+# Uploads de usuários — mas mantemos o .htaccess de proteção [SEC-04] e o
+# .gitkeep versionados, senão a pasta some do repositório e a proteção
+# contra execução de scripts enviados por usuários não chega em produção.
+uploads/*
+!uploads/.htaccess
+!uploads/.gitkeep
+!uploads/avatars/
+uploads/avatars/*
+!uploads/avatars/.htaccess
+!uploads/avatars/.gitkeep
+
+# Logs de aplicação
+logs/*
+!logs/.gitkeep
+
+# Dependências via Composer/NPM (NÃO se aplica a api/vendor/phpmailer/, que
+# é vendorizado manualmente — sem composer — e por isso É versionado)
+node_modules/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

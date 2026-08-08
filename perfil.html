@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meu Perfil — Ouvidoria Digital EEEP Dom Walfrido</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/manifestacao.css">
+  <link rel="stylesheet" href="assets/css/minhas-manifestacoes.css">
+  <link rel="stylesheet" href="assets/css/perfil.css">
+</head>
+<body>
+
+  <nav class="home-nav" id="homeNav">
+    <div class="nav-inner">
+      <a href="manifestacao.html" class="nav-logo-wrap">
+        <img src="assets/img/logo2 (2).jpeg" alt="Logo EEEP Dom Walfrido" class="nav-logo-img">
+        <div class="nav-logo-text">
+          <strong>Ouvidoria Digital</strong>
+          <span>EEEP Dom Walfrido</span>
+        </div>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="consulta.html">Consultar Protocolo</a>
+        <a href="minhas-manifestacoes.html">Minhas Manifestações</a>
+        <a href="manifestacao.html#registrar">Registrar</a>
+        <a id="navLoginBtn" href="login.html" class="nav-btn-login">
+          <i class="bi bi-person-circle me-1"></i>Área do Gestor
+        </a>
+      </div>
+      <button class="nav-hamburger" id="navHamburger" aria-label="Menu">
+        <i class="bi bi-list"></i>
+      </button>
+    </div>
+  </nav>
+
+  <div class="painel-header">
+    <h1><i class="bi bi-person-gear me-2"></i>Meu Perfil</h1>
+    <p>Atualize sua foto, seus dados pessoais e sua senha.</p>
+  </div>
+
+  <div class="perfil-wrap">
+
+    <!-- ══ CARTÃO: FOTO + DADOS ═══════════════════════════ -->
+    <div class="perfil-card">
+      <h3><i class="bi bi-person-badge me-2"></i>Dados pessoais</h3>
+
+      <form id="formPerfil">
+        <div class="avatar-editor">
+          <div class="avatar-preview" id="avatarPreview">
+            <i class="bi bi-person-fill"></i>
+          </div>
+          <div>
+            <label for="inputFoto" class="btn-dw btn-dw-ghost btn-avatar-upload">
+              <i class="bi bi-camera me-2"></i>Trocar foto
+            </label>
+            <input type="file" id="inputFoto" accept="image/jpeg,image/png,image/webp" hidden>
+            <p class="avatar-hint">JPG, PNG ou WEBP — máx. 2 MB</p>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="inputNome">Nome completo</label>
+          <div class="input-wrap">
+            <i class="bi bi-person input-icon"></i>
+            <input type="text" id="inputNome" placeholder="Seu nome completo">
+          </div>
+          <span class="field-error" id="errNome">Informe um nome válido (mínimo 3 caracteres).</span>
+        </div>
+
+        <div class="field-group">
+          <label for="inputEmailPerfil">E-mail</label>
+          <div class="input-wrap">
+            <i class="bi bi-envelope input-icon"></i>
+            <input type="email" id="inputEmailPerfil" disabled>
+          </div>
+          <span class="field-hint">O e-mail não pode ser alterado por aqui. Fale com a equipe gestora se precisar trocá-lo.</span>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+          <div class="field-group">
+            <label for="inputCpf">CPF <span class="opt">(opcional)</span></label>
+            <div class="input-wrap">
+              <i class="bi bi-card-text input-icon"></i>
+              <input type="text" id="inputCpf" placeholder="000.000.000-00" maxlength="14">
+            </div>
+            <span class="field-error" id="errCpf">CPF inválido.</span>
+          </div>
+          <div class="field-group">
+            <label for="inputTelefone">Telefone <span class="opt">(opcional)</span></label>
+            <div class="input-wrap">
+              <i class="bi bi-telephone input-icon"></i>
+              <input type="text" id="inputTelefone" placeholder="(00) 00000-0000" maxlength="15">
+            </div>
+            <span class="field-error" id="errTelefone">Telefone inválido.</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label>Tipo de vínculo</label>
+          <div class="input-wrap no-icon">
+            <input type="text" id="inputTipo" disabled>
+          </div>
+          <span class="field-hint">Definido no cadastro. Fale com a equipe gestora para alterar.</span>
+        </div>
+
+        <button type="submit" class="btn-dw btn-dw-primary w-full" id="btnSalvarPerfil">
+          <span class="btn-text"><i class="bi bi-check-circle me-2"></i>Salvar alterações</span>
+          <span class="btn-spinner"></span>
+        </button>
+      </form>
+    </div>
+
+    <!-- ══ CARTÃO: TROCAR SENHA ═══════════════════════════ -->
+    <div class="perfil-card">
+      <h3><i class="bi bi-shield-lock me-2"></i>Alterar senha</h3>
+      <form id="formSenha">
+        <div class="field-group">
+          <label for="inputSenhaAtual">Senha atual</label>
+          <div class="input-wrap">
+            <i class="bi bi-lock input-icon"></i>
+            <input type="password" id="inputSenhaAtual" autocomplete="current-password">
+            <i class="bi bi-eye toggle-pass" id="toggleAtual"></i>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="inputSenhaNova">Nova senha</label>
+          <div class="input-wrap">
+            <i class="bi bi-lock input-icon"></i>
+            <input type="password" id="inputSenhaNova" autocomplete="new-password">
+            <i class="bi bi-eye toggle-pass" id="toggleNova"></i>
+          </div>
+          <span class="field-error" id="errSenhaNova">A nova senha deve ter no mínimo 8 caracteres.</span>
+        </div>
+        <button type="submit" class="btn-dw btn-dw-outline-orange w-full" id="btnSalvarSenha">
+          <span class="btn-text"><i class="bi bi-key me-2"></i>Alterar senha</span>
+          <span class="btn-spinner"></span>
+        </button>
+      </form>
+    </div>
+
+  </div>
+
+  <div class="dw-toast-container" id="toastContainer"></div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="assets/js/script.js"></script>
+  <script src="assets/js/session.js"></script>
+  <script src="assets/js/perfil.js"></script>
+  <script src="assets/js/chatbot.js"></script>
+</body>
+</html>

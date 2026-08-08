@@ -1,0 +1,3 @@
+# Bloqueia acesso HTTP direto aos arquivos internos do PHPMailer (só devem
+# ser incluídos via require pelo próprio backend, nunca acessados por URL).
+Require all denied

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Ouvidoria Digital | Dom Walfrido</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <div class="auth-page">
+
+    <!-- ══ PAINEL ESQUERDO ══════════════════════════════════ -->
+    <div class="auth-panel-left">
+      <div class="panel-decoration">
+        <div class="deco-circle c1"></div>
+        <div class="deco-circle c2"></div>
+        <div class="deco-circle c3"></div>
+      </div>
+
+      <div class="panel-logo">
+        <a href="manifestacao.html">
+          <img src="assets/img/logo2 (2).jpeg" alt="Logo EEEP Dom Walfrido">
+          <div class="panel-brand-name">
+            Ouvidoria Digital
+            <span>EEEP Dom Walfrido</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="auth-panel-tagline">
+        <h2>Bem-vindo de <em>volta.</em></h2>
+        <p>Acesse o sistema para registrar e acompanhar manifestações com total segurança e sigilo.</p>
+        <div class="panel-badges">
+          <div class="panel-badge"><i class="bi bi-shield-lock-fill"></i> Dados protegidos pela LGPD</div>
+          <div class="panel-badge"><i class="bi bi-incognito"></i> Manifestação anônima disponível</div>
+          <div class="panel-badge"><i class="bi bi-clock-fill"></i> Resposta em até 48 horas</div>
+        </div>
+      </div>
+
+      <div></div>
+    </div>
+
+    <!-- ══ PAINEL DIREITO (FORMULÁRIO) ══════════════════════ -->
+    <div class="auth-panel-right">
+      <div class="auth-form-wrap">
+
+        <h1 class="animate-fade-up" data-delay="1">Acessar</h1>
+        <p class="auth-subtitle animate-fade-up" data-delay="2">
+          Informe seu e-mail e senha para entrar no sistema.
+        </p>
+
+        <form id="formLogin" novalidate>
+
+          <!-- E-mail -->
+          <div class="field-group animate-fade-up" data-delay="2" id="fgEmail">
+            <label for="inputEmail">E-mail</label>
+            <div class="input-wrap">
+              <i class="bi bi-envelope input-icon"></i>
+              <input
+                type="email"
+                id="inputEmail"
+                name="email"
+                placeholder="seuemail@exemplo.com"
+                autocomplete="email"
+              >
+            </div>
+            <span class="field-error" id="errEmail">Informe um e-mail válido.</span>
+          </div>
+
+          <!-- Senha -->
+          <div class="field-group animate-fade-up" data-delay="3" id="fgSenha">
+            <div class="field-extras">
+              <label for="inputSenha">Senha</label>
+              <a href="esqueci-senha.html" class="link-muted" id="linkEsqueceu">Esqueceu a senha?</a>
+            </div>
+            <div class="input-wrap">
+              <i class="bi bi-lock input-icon"></i>
+              <input
+                type="password"
+                id="inputSenha"
+                name="senha"
+                placeholder="••••••••"
+                autocomplete="current-password"
+              >
+              <i class="bi bi-eye toggle-pass" id="toggleSenha"></i>
+            </div>
+            <span class="field-error" id="errSenha">Senha é obrigatória.</span>
+          </div>
+
+          <!-- Botão -->
+          <button type="submit" class="btn-dw btn-dw-primary w-full animate-fade-up" data-delay="4" id="btnEntrar">
+            <span class="btn-text"><i class="bi bi-arrow-right-circle me-2"></i> Entrar no Sistema</span>
+            <span class="btn-spinner"></span>
+          </button>
+
+          <div class="auth-divider animate-fade-up" data-delay="5">ou</div>
+
+          <!-- Manifestação anônima -->
+          <a href="manifestacao.html" class="btn-dw btn-dw-ghost w-full animate-fade-up" data-delay="5" style="text-align:center;">
+            <i class="bi bi-incognito me-2"></i>Fazer manifestação anônima
+          </a>
+
+        </form>
+
+        <div class="auth-link-row animate-fade-up" data-delay="5">
+          Não tem conta? <a href="cadastro.html" id="linkCadastro">Criar conta agora</a>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Toast container -->
+  <div class="dw-toast-container" id="toastContainer"></div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="assets/js/script.js"></script>
+  <script src="assets/js/chatbot.js"></script>
+  <script>
+    // Inicializa a lógica de login nesta página
+    DW.loginPage();
+  </script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Esqueci minha senha — Ouvidoria Digital | Dom Walfrido</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+
+  <div class="auth-page">
+
+    <!-- ══ PAINEL ESQUERDO ══════════════════════════════════ -->
+    <div class="auth-panel-left">
+      <div class="panel-decoration">
+        <div class="deco-circle c1"></div>
+        <div class="deco-circle c2"></div>
+        <div class="deco-circle c3"></div>
+      </div>
+
+      <div class="panel-logo">
+        <a href="manifestacao.html">
+          <img src="assets/img/logo2 (2).jpeg" alt="Logo EEEP Dom Walfrido">
+          <div class="panel-brand-name">
+            Ouvidoria Digital
+            <span>EEEP Dom Walfrido</span>
+          </div>
+        </a>
+      </div>
+
+      <div class="auth-panel-tagline">
+        <h2>Vamos recuperar seu <em>acesso.</em></h2>
+        <p>Informe o e-mail cadastrado e enviaremos um link seguro para você criar uma nova senha.</p>
+        <div class="panel-badges">
+          <div class="panel-badge"><i class="bi bi-envelope-check-fill"></i> Link enviado por e-mail</div>
+          <div class="panel-badge"><i class="bi bi-clock-fill"></i> Válido por 1 hora</div>
+          <div class="panel-badge"><i class="bi bi-shield-lock-fill"></i> Uso único e seguro</div>
+        </div>
+      </div>
+
+      <div></div>
+    </div>
+
+    <!-- ══ PAINEL DIREITO (FORMULÁRIO) ══════════════════════ -->
+    <div class="auth-panel-right">
+      <div class="auth-form-wrap">
+
+        <h1 class="animate-fade-up" data-delay="1">Esqueceu a senha?</h1>
+        <p class="auth-subtitle animate-fade-up" data-delay="2">
+          Sem problemas. Informe seu e-mail e enviaremos as instruções para redefinir sua senha.
+        </p>
+
+        <form id="formEsqueciSenha" novalidate>
+
+          <div class="field-group animate-fade-up" data-delay="2" id="fgEmail">
+            <label for="inputEmail">E-mail cadastrado</label>
+            <div class="input-wrap">
+              <i class="bi bi-envelope input-icon"></i>
+              <input
+                type="email"
+                id="inputEmail"
+                name="email"
+                placeholder="seuemail@exemplo.com"
+                autocomplete="email"
+              >
+            </div>
+            <span class="field-error" id="errEmail">Informe um e-mail válido.</span>
+          </div>
+
+          <button type="submit" class="btn-dw btn-dw-primary w-full animate-fade-up" data-delay="3" id="btnEnviar">
+            <span class="btn-text"><i class="bi bi-send me-2"></i> Enviar link de redefinição</span>
+            <span class="btn-spinner"></span>
+          </button>
+
+        </form>
+
+        <div id="successBox" class="success-box" style="display:none">
+          <i class="bi bi-check-circle-fill"></i>
+          <p>Se este e-mail estiver cadastrado, você receberá uma mensagem em instantes com o link de redefinição. Verifique também a caixa de spam.</p>
+        </div>
+
+        <div class="auth-link-row animate-fade-up" data-delay="4">
+          <a href="login.html"><i class="bi bi-arrow-left me-1"></i>Voltar para o login</a>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Toast container -->
+  <div class="dw-toast-container" id="toastContainer"></div>
+
+  <style>
+    .success-box {
+      display: flex; gap: 12px; align-items: flex-start;
+      background: var(--green-soft); border: 1px solid var(--green);
+      border-radius: var(--radius); padding: 16px; margin-top: 8px;
+    }
+    .success-box i { color: var(--green); font-size: 1.3rem; margin-top: 2px; }
+    .success-box p { color: var(--text); font-size: .88rem; line-height: 1.5; }
+  </style>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="assets/js/script.js"></script>
+  <script src="assets/js/esqueci-senha.js"></script>
+  <script src="assets/js/chatbot.js"></script>
+</body>
+</html>
